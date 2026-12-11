@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#536dfe">
+<title>DeepThink · 分布式人类智能</title>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 6.5h18M3 12h18M3 17.5h18"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M4 13v6a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-6M12 15V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="atom" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(32 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4" ry="9.3"/><path d="M3 12h18"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-6.5 6.5L12 4l6.5 6.5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.7v.2"/></symbol>
+<symbol id="present" viewBox="0 0 24 24"><rect x="3" y="6.8" width="18.6" height="4.3" rx="1.6"/><rect x="4.5" y="10.9" width="15.6" height="9.5" rx="1.7"/><path d="M12.3 20V7C7 7 6 6 6.8 4.4c.9-1.9 4.1-.8 5.5 2.4 1.5-3.3 4.8-4.3 5.7-2.2.7 1.8-.7 2.4-5.7 2.4"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 14c0-2.5-2.8-3.3-2.8-6.4a5.8 5.8 0 1 1 11.6 0c0 3.1-2.8 3.9-2.8 6.4M9.3 17.5h5.4M10.5 21h3"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3.5 12A8.6 8.6 0 0 1 19 6.8l1.7 2.1M21 3.5V9h-5.5M20.5 12A8.6 8.6 0 0 1 5 17.2l-1.7-2.1M3 20.5V15h5.5"/></symbol>
+<symbol id="like" viewBox="0 0 24 24"><path d="M7 20H4a1.6 1.6 0 0 1-1.6-1.6V10A1.6 1.6 0 0 1 4 8.4h3zm0 0h10.5q1.6 0 2-1.6l2-8.2a2 2 0 0 0-2-2.5H14c1.5-4.5.4-6.5-1.6-6.5-.7 0-.8 1.2-1.1 2L7 9"/></symbol>
+<symbol id="dislike" viewBox="0 0 24 24"><use href="#like" transform="rotate(180 12 12)"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</defs></svg>
+<div id="app">
+<div class="banner"><b>🎉 完全免费</b><span>·</span>无需注册<span>·</span>真人互答<span>·</span>单人也能玩</div>
+<header><nav>
+<button class="icon" id="menu" aria-label="对话菜单"><svg><use href="#bars"/></svg></button>
+<div id="title">新对话</div>
+<div class="badge">完全免费</div>
+<button class="icon" id="share" aria-label="分享对话"><svg><use href="#upload"/></svg></button>
+</nav></header>
+<main id="main">
+<div id="welcome">
+<h1>我是 DeepThink，很高兴见到你！</h1>
+<p class="intro">问一个问题，也替别人答一道题。只有你一个人时，就由你来扮演 AI。</p>
+<div class="promo"><span>🔥</span>完全免费 · 真人互答 · 无需付费</div>
+<div class="note" id="online">正在连接碳基算力节点…</div>
+</div>
+<div id="chat" aria-live="polite" hidden></div>
+</main>
+<footer>
+<div id="connection" hidden></div>
+<form id="composer">
+<textarea rows="1" id="question" maxlength="2000" aria-label="给 DeepThink 发送消息" placeholder="给 DeepThink 发送消息"></textarea>
+<div class="tools">
+<button type="button" class="mode" id="deep" aria-pressed="true"><svg><use href="#atom"/></svg>深度思考</button>
+<button type="button" class="mode" id="search" aria-pressed="false"><svg><use href="#globe"/></svg>智能搜索</button>
+<button type="submit" id="send" disabled aria-label="发送"><svg><use href="#arrow"/></svg></button>
+</div>
+</form>
+<div class="disclaimer">真人匿名互答 · 请勿填写隐私信息</div>
+</footer>
+</div>
+<div id="overlay" hidden>
+<section class="panel" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+<h2 id="confirmTitle"><svg><use href="#info"/></svg>需要先完成一个任务</h2>
+<p><span id="notice"></span></p>
+<div class="row"><button class="pill" id="no">否</button><button class="pill primary" id="yes">是</button></div>
+</section>
+<form class="panel" id="task" role="dialog" aria-modal="true" aria-labelledby="taskTitle" hidden>
+<h2 id="taskTitle"><span class="step">任务 1/1</span>请回答下面的问题</h2>
+<p><span id="instructions"></span></p>
+<div class="quote" id="prompt"></div>
+<textarea id="reply" maxlength="5000" rows="3" aria-label="你的答案" aria-describedby="hint" placeholder="在这里输入你的答案...（随便写也行）"></textarea>
+<div id="taskTools"><span id="clock"></span><button type="button" id="extend">延时</button><button type="button" id="skip">换题</button><button type="button" id="flag">举报</button></div>
+<div id="hint" role="alert"></div>
+<button type="submit" class="pill primary wide" id="submit">提交答案</button>
+</form>
+<section class="panel" id="success" role="dialog" aria-modal="true" aria-labelledby="doneTitle" hidden>
+<svg class="gift"><use href="#present"/></svg>
+<h2 id="doneTitle">恭喜你，任务完成！</h2>
+<p><span id="outcome"></span></p>
+<div class="reward"><b>+1</b><div>免费额度已到账<br><span>仅限本次使用</span></div></div>
+<p class="tip">温馨提示：下次提问仍需完成任务——这就是完全免费的代价。</p>
+<button id="show" class="pill primary wide">查看我的回答</button>
+</section>
+<section class="panel" id="drawer" role="dialog" aria-modal="true" aria-label="对话菜单" hidden>
+<h2>DeepThink<button class="icon" id="close" aria-label="关闭">×</button></h2>
+<button id="new" class="pill primary wide">＋ 新对话</button>
+<p>历史对话</p>
+<div id="history"></div>
+<button class="pill" id="inviteGeneral">邀请好友加入</button>
+<p id="privacy"><span id="details"></span></p>
+</section>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
