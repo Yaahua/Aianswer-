@@ -32,9 +32,12 @@ class PoolTests(unittest.TestCase):
         with self.assertRaisesRegex(psycopg.Error,'BUSY'):ask(a)
     def test_solo_boundary(self):
         a=uid()
-        self.assertIsNone(ask(a)['task'])
+        initial=ask(a)
+        self.assertEqual(initial['wait'],8)
+        self.assertIsNone(initial['task'])
+        sql("update deepthink.questions set created=now()-interval '7 seconds'")
         self.assertIsNone(call(a,'match')['task'])
-        sql("update deepthink.questions set created=now()-interval '16 seconds'")
+        sql("update deepthink.questions set created=now()-interval '8 seconds'")
         task=call(a,'match')['task']
         self.assertTrue(task['self'])
         self.assertIsNone(ask(uid())['task'])

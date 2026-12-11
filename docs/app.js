@@ -76,6 +76,7 @@ $('question').onkeydown=e=>{
 
 let state={active:null,task:null},items=[],selection=[],mode='starting';
 let draft=null, busy=false, matching=false, nextRun, lastTask, due=0;
+let matchDeadline=0;
 let invited=new URLSearchParams(location.hash.slice(1)).get('invite');
 const soloKey='dt.local.v2';
 if(invited&&!/^[0-9a-f-]{36}$/i.test(invited))invited=null;
@@ -113,14 +114,22 @@ function renderAnswer(t){
   if(!t.self)actions.append(button('举报',()=>run('report',{id:t.id}),'report'));
   box.append(thought,detail,el('div','answer',t.a),actions);return box;
 }
+function matchPhase(){
+  const remaining=Math.max(0,Math.ceil((matchDeadline-performance.now())/1000));
+  if(remaining>3)return '正在连接网络中，请等待 '+(remaining-3)+'s';
+  return remaining?'正在调用工具中 '+remaining+'s':'正在调用工具中…';
+}
 function waiting(){
   const m=state.active,t=state.task,box=el('section','wait');
   if(m)box.append(el('div','bubble',m.q));
   const title=el('strong','');
   title.style.marginTop='1.45rem';
   const desc=el('p',''),links=el('div','links');
-  const msg=t?'你有一道待答题':m?.paid?'正在深度思考…':m?.ready?'已收到回答，完成任务后解锁':matching?'正在匹配匿名用户…':'等待完成任务';
-  title.append(el('i','pulse'),document.createTextNode(msg));
+  const timed=matching && m && !t && !m.paid && !m.ready && !state.claimed && !state.linked;
+  const msg=t?'你有一道待答题':m?.paid?'正在深度思考…':m?.ready?'已收到回答，完成任务后解锁':timed?matchPhase():'等待完成任务';
+  const label=el('span','',msg);
+  if(timed)label.id='matchPhase';
+  title.append(el('i','pulse'),label);
   if(t){
     desc.textContent='继续上一次任务，完成后即可提交。';
     links.append(button('继续回答',()=>showTask(t)));
@@ -130,7 +139,8 @@ function waiting(){
     desc.textContent=m.ready?'你的答案已保留，请等下一位提问者，或邀请好友来提问。':
       state.linked?'邀请已生成。撤销邀请后可恢复自动单人匹配。':
       state.claimed?'有人已领取你的问题，正在为你寻找可答的问题。':
-      matching?'没有可匹配的问题时，将在 '+state.wait+' 秒后切换为自问自答。':'点击继续匹配，或邀请好友加入。';
+      timed?'':'点击继续匹配，或邀请好友加入。';
+    desc.hidden=!desc.textContent;
     if(!matching)links.append(button('继续匹配',()=>{matching=true;run('match')}));
   }
   if(mode==='online'&&m&&!m.self){
@@ -198,10 +208,16 @@ function success(gift){
   openPanel('success','show');
 }
 function updateClock(){
+  const phase=$('matchPhase');
+  if(phase && phase.textContent!==matchPhase())phase.textContent=matchPhase();
   if(state.task&&mode!=='solo')$('clock').textContent='剩余 '+Math.max(0,Math.ceil((due-Date.now())/1000))+' 秒';
 }
-setInterval(updateClock,1000);
+setInterval(updateClock,200);
 function accept(data){
+  if(data.active){
+    const next=performance.now()+data.wait*1000;
+    matchDeadline=data.active.id===state.active?.id?Math.min(matchDeadline,next):next;
+  }
   state=data;
   if(data.items)items=data.items;
   if(data.task)due=Date.now()+data.task.remaining*1000;
@@ -214,7 +230,9 @@ function schedule(){
   clearTimeout(nextRun);
   if(mode!=='online'||document.hidden)return;
   const seeking=matching&&state.active&&!state.active.paid&&!state.task;
-  const delay=seeking?(state.wait===1?1100:2000):state.task?5000:state.active?7500:25000;
+  const untilDeadline=matchDeadline-performance.now();
+  const pollDelay=untilDeadline>0?Math.min(2000,untilDeadline+20):2000;
+  const delay=seeking?pollDelay:state.task?5000:state.active?7500:25000;
   nextRun=setTimeout(()=>refresh(seeking?'match':'status'),delay);
 }
 async function refresh(action='status'){

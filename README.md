@@ -1,6 +1,6 @@
 # DeepThink · 一问换一答
 
-[打开 DeepThink](https://yaahua.github.io/Aianswer-/)。你问一个问题，也替另一位匿名用户答一道题。完成任务后，对方的回复会出现在对话里。当前没有合适的问题时，系统等待 15 秒，然后让你回答自己刚才提出的问题。点击历史记录可以继续未完成的任务。
+[打开 DeepThink](https://yaahua.github.io/Aianswer-/)。你问一个问题，也替另一位匿名用户答一道题。完成任务后，对方的回复会出现在对话里。当前没有合适的问题时，系统等待 8 秒，然后让你回答自己刚才提出的问题。点击历史记录可以继续未完成的任务。
 
 ## 玩法
 
@@ -16,7 +16,7 @@
 2. 在 Authentication 的 Sign In / Providers 设置中打开 Allow anonymous sign-ins。
 3. 编辑 [docs/config.js](docs/config.js)，填入自己的项目 URL 和 publishable key。数据库密码和 service_role 密钥始终保留在服务端。
 4. 在 GitHub 的 Settings → Pages 启用 GitHub Actions。推送到 main 后，Publish DeepThink 工作流会发布网页。也可使用 main 分支根目录作为发布源。入口会保留邀请链接并打开 docs/index.html。
-5. 使用两个独立浏览器或两个独立浏览器配置分别提问。普通标签页可能共用同一匿名会话。只有一个人时可等待 15 秒体验自答。连接异常时页面提供重试和本机单人体验。
+5. 使用两个独立浏览器或两个独立浏览器配置分别提问。普通标签页可能共用同一匿名会话。只有一个人时可等待 8 秒体验自答。连接异常时页面提供重试和本机单人体验。
 
 前端直接使用随项目提供的 Supabase JS 2.120.0 和完整性校验。在线问答依赖 Auth、PostgreSQL RPC 和 Realtime。通知表只传送状态变更。断开 WebSocket 时，前台页面定时查询数据库恢复状态。无需 Node 应用服务器或 AI 模型。
 
