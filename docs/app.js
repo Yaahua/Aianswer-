@@ -306,8 +306,11 @@ function start(q){
     return;
   }
   draft={q:q.trim(),id:crypto.randomUUID(),deep:on('deep'),search:on('search')};
-  $('notice').textContent=mode==='solo'?'为保障服务稳定与资源合理分配，首次回答前需要完成一次简单验证。':
-    '你的问题将发给其他匿名用户。请先回答一道题，再查看自己的回复。15 秒内没有匹配时，你可以自己回答。请勿提交隐私信息。';
+  $('notice').replaceChildren(
+    '为保障服务稳定与资源合理分配，首次回答前需要完成一次简单验证。',
+    document.createElement('br'),
+    '验证通过后即可查看本次回答，不影响后续使用。'
+  );
   draw();openPanel('confirm','yes');
 }
 $('composer').onsubmit=e=>{e.preventDefault();start($('question').value)};
