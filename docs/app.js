@@ -136,19 +136,15 @@ function waiting(){
   }else if(m.paid){
     desc.textContent=state.claimed?'有人正在为你写回答。你可以稍后从历史对话查看。':'已完成互答任务。现在可以关闭页面，稍后从本浏览器的历史对话查看。';
   }else{
-    desc.textContent=m.ready?'你的答案已保留，请等下一位提问者，或邀请好友来提问。':
+    desc.textContent=m.ready?'你的答案已保留，请等待下一位提问者。':
       state.linked?'邀请已生成。撤销邀请后可恢复自动单人匹配。':
       state.claimed?'有人已领取你的问题，正在为你寻找可答的问题。':
-      timed?'':'点击继续匹配，或邀请好友加入。';
+      timed?'':'点击继续匹配。';
     desc.hidden=!desc.textContent;
     if(!matching)links.append(button('继续匹配',()=>{matching=true;run('match')}));
   }
-  if(mode==='online'&&m&&!m.self){
-    if(!m.ready){
-      links.append(button('邀请好友回答',()=>run('invite',{id:m.id})));
-      if(state.linked)links.append(button('撤销邀请',()=>run('revoke',{id:m.id})));
-    }
-    links.append(button('邀请好友提问',()=>shareLink(baseUrl)));
+  if(mode==='online' && m && state.linked && !m.ready){
+    links.append(button('撤销邀请',()=>run('revoke',{id:m.id})));
   }
   if(m)links.append(button('稍后查看',()=>{selection=[];matching=false;draw()}));
   box.append(title,desc,links);return box;
@@ -256,7 +252,6 @@ async function run(action,arg={}){
       draft=null;closePanel();$('question').value='';fit();matching=true;
       if(state.active)selection.push(state.active.id);
     }
-    if(action==='invite')shareLink(baseUrl+'#invite='+data.invite);
     if(action==='join'){invited=null;window.history.replaceState(null,'',location.pathname)}
     if(action==='report')notify('举报已记录');
     if(action==='submit'){

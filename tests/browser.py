@@ -9,8 +9,8 @@ errors=[]
 origin='https://example.test'
 def b64(obj):
     return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip('=')
-def page(browser, width=392, url='/'):
-    user=uid()
+def page(browser, width=392, url='/', user=None):
+    user=user or uid()
     p=browser.new_page(viewport={'width':width,'height':684})
     p.set_default_timeout(5500)
     p.on("pageerror", lambda err: errors.append(str(err)))
@@ -59,7 +59,9 @@ with sync_playwright() as pw:
         expect(a.locator('#question')).to_have_value('draft')
         send(a,'为什么讨论AI幻觉的问题现在越来越少了')
         expect(a.locator('#matchPhase')).to_have_text('正在连接网络中，请等待 5s')
+        expect(a.locator('.wait button')).to_have_text(['稍后查看'])
         expect(a.locator('#matchPhase')).to_have_text('正在调用工具中 3s',timeout=6500)
+        expect(a.locator('.wait button')).to_have_text(['稍后查看'])
         expect(a.locator('#prompt')).to_contain_text('为什么讨论AI',timeout=5000)
         print('PASS 5s network and 3s tool countdown, then solo fallback')
         a.click('#submit');expect(a.locator('#hint')).to_contain_text('请先')
@@ -86,17 +88,18 @@ with sync_playwright() as pw:
         expect(a.locator('.answer')).to_have_text('answer from B')
         print('PASS two independent identities, lease extension, reload, polling recovery, history')
         a.close();other.close();reset()
-        a=page(b,320);send(a,'friend?')
-        a.context.grant_permissions(['clipboard-read','clipboard-write'])
-        a.get_by_text('邀请好友回答',exact=True).click()
-        expect(a.locator('.wait')).to_contain_text('撤销邀请')
-        url=a.evaluate('navigator.clipboard.readText()')
-        assert '#invite=' in url
-        other=page(b,url=url.removeprefix(origin))
+        # Existing invitation links must remain usable after removing the wait-screen actions.
+        owner=uid()
+        question=call(owner,'ask',id=uid(),text='friend?')['active']
+        token=call(owner,'invite',id=question['id'])['invite']
+        a=page(b,320,user=owner)
+        expect(a.locator('.wait')).not_to_contain_text('邀请好友')
+        other=page(b,url='/#invite='+token)
         other.get_by_text('接受邀请',exact=True).click()
         expect(other.locator('#prompt')).to_have_text('friend?')
         answer(other,'from a friend')
         expect(a.locator('.wait')).to_contain_text('已收到回答',timeout=11000)
+        expect(a.locator('.wait')).not_to_contain_text('邀请好友')
         assert 'from a friend' not in a.locator('body').inner_text()
         send(other,'my turn')
         expect(a.locator('#prompt')).to_have_text('my turn')
