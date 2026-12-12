@@ -9,7 +9,7 @@ const backend = (() => {
     RATE:'操作太频繁，请稍后再试。', MISSING:'该条记录已失效。'
   };
   async function connect(wake) {
-    if (!config?.url || !config.key?.startsWith('sb_publishable_')) throw Error('尚未配置多人服务');
+    if (!config?.url || !config.key?.startsWith('sb_publishable_')) throw Error('尚未配置服务');
     if (!window.supabase) {
       await new Promise((resolve,reject)=>{
         const el=document.createElement('script');
@@ -44,5 +44,5 @@ const backend = (() => {
     }
     return data;
   }
-  return {connect,call,disconnect(){if(channel)client.removeChannel(channel);channel=null}};
+  return {connect,call};
 })();

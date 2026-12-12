@@ -78,7 +78,21 @@ let state={active:null,task:null},items=[],selection=[],mode='starting';
 let draft=null, busy=false, matching=false, nextRun, lastTask, due=0;
 let matchDeadline=0;
 let invited=new URLSearchParams(location.hash.slice(1)).get('invite');
-const soloKey='dt.local.v2';
+// Keep older on-device conversations accessible without uploading them.
+const localHistoryKey='dt.local.v2';
+function loadLocalHistory(){
+  try{
+    const entries=JSON.parse(localStorage.getItem(localHistoryKey)||'[]');
+    return entries.filter(t=>t && typeof t.id==='string' && typeof t.q==='string' && typeof t.a==='string')
+      .slice(0,100).map(t=>({...t,localOnly:true,self:true}));
+  }catch{return []}
+}
+const localHistory=loadLocalHistory();
+function saveLocalHistory(){
+  try{localStorage.setItem(localHistoryKey,JSON.stringify(localHistory))}
+  catch{notify('无法保存本机记录')}
+}
+items=localHistory.slice();
 if(invited&&!/^[0-9a-f-]{36}$/i.test(invited))invited=null;
 const baseUrl=location.href.split(/[?#]/)[0];
 function button(label,fn,classes=''){
@@ -105,7 +119,7 @@ function renderAnswer(t){
   actions.append(control('copy','复制回答',()=>copy(t.a)),control('again','重新提问',()=>{ $('question').value=t.q;fit();start(t.q) }),el('i',''));
   function vote(value){
     const rating=t.vote===value?0:value;
-    if(mode==='solo'){t.vote=rating;saveLocal();draw()}
+    if(t.localOnly){t.vote=rating;saveLocalHistory();draw()}
     else run('vote',{id:t.id,vote:rating});
   }
   const up=control('like','赞同',()=>vote(1)),down=control('dislike','不赞同',()=>vote(-1));
@@ -134,10 +148,10 @@ function waiting(){
     desc.textContent='继续上一次任务，完成后即可提交。';
     links.append(button('继续回答',()=>showTask(t)));
   }else if(m.paid){
-    desc.textContent=state.claimed?'有人正在为你写回答。你可以稍后从历史对话查看。':'已完成互答任务。现在可以关闭页面，稍后从本浏览器的历史对话查看。';
+    desc.textContent=state.claimed?'有人正在为你写回答。你可以稍后从历史对话查看。':'已完成答题任务。现在可以关闭页面，稍后从本浏览器的历史对话查看。';
   }else{
     desc.textContent=m.ready?'你的答案已保留，请等待下一位提问者。':
-      state.linked?'邀请已生成。撤销邀请后可恢复自动单人匹配。':
+      state.linked?'邀请已生成。撤销邀请后可恢复自动匹配。':
       state.claimed?'有人已领取你的问题，正在为你寻找可答的问题。':
       timed?'':'点击继续匹配。';
     desc.hidden=!desc.textContent;
@@ -165,7 +179,7 @@ function draw(){
     panelLine('有一份好友邀请',button('接受邀请',()=>run('join',{id:invited})),button('忽略',()=>{invited=null;window.history.replaceState(null,'',location.pathname);draw()}));
   }else if(chat.hidden&&(m||state.task)&&mode!=='retry'){
     panelLine('还有一项任务',button('返回查看',()=>{selection=m?[m.id]:[];draw()}));
-  }else if(mode==='online'||mode==='solo')panelLine('');
+  }else if(mode==='online')panelLine('');
   if(dialog==='drawer')historyList();
 }
 function historyList(){
@@ -177,8 +191,12 @@ function historyList(){
     if(t.a===null)row.append(el('small','',t.paid?'待回复':t.ready?'待解锁':'待完成'));
     const del=control('trash','删除对话',()=>{
       if(!confirm('删除本条记录并撤销未完成的任务？'))return;
-      if(mode==='solo'){items=items.filter(v=>v.id!==t.id);saveLocal();draw()}
-      else run('delete',{id:t.id});
+      if(t.localOnly){
+        localHistory.splice(localHistory.indexOf(t),1);
+        items=items.filter(v=>v!==t);
+        saveLocalHistory();
+        draw();
+      }else run('delete',{id:t.id});
     });
     del.className='icon';row.append(del);h.append(row);
   }
@@ -190,7 +208,6 @@ function showTask(t){
     (t.guest?'好友邀请你回答这个问题。':'请替另一位匿名用户作答，提交后解锁你的提问。')+
     (t.search?'对方希望你查阅资料，方便时请附来源。':'请勿透露个人信息。');
   $('reply').placeholder=t.self?'在这里输入你的答案…（随便写也行）':'在这里写下你的回答…';
-  $('taskTools').hidden=mode==='solo';
   $('extend').hidden=t.extended;$('skip').hidden=$('flag').hidden=t.self;
   $('skip').textContent=t.guest?'放弃':'换题';
   updateClock();
@@ -206,7 +223,7 @@ function success(gift){
 function updateClock(){
   const phase=$('matchPhase');
   if(phase && phase.textContent!==matchPhase())phase.textContent=matchPhase();
-  if(state.task&&mode!=='solo')$('clock').textContent='剩余 '+Math.max(0,Math.ceil((due-Date.now())/1000))+' 秒';
+  if(state.task)$('clock').textContent='剩余 '+Math.max(0,Math.ceil((due-Date.now())/1000))+' 秒';
 }
 setInterval(updateClock,200);
 function accept(data){
@@ -215,7 +232,7 @@ function accept(data){
     matchDeadline=data.active.id===state.active?.id?Math.min(matchDeadline,next):next;
   }
   state=data;
-  if(data.items)items=data.items;
+  if(data.items)items=[...data.items,...localHistory];
   if(data.task)due=Date.now()+data.task.remaining*1000;
   $('online').textContent='当前有 '+data.online+' 个碳基算力节点在线';
   if(data.active){
@@ -278,8 +295,8 @@ async function run(action,arg={}){
 function retry(message){
   mode='retry';matching=false;clearTimeout(nextRun);
   if(dialog)closePanel();
-  $('online').textContent='多人服务尚未连接';
-  panelLine(message||'未连接',button('重试',connect),button('单人体验',solo));
+  $('online').textContent='服务尚未连接';
+  panelLine(message||'未连接',button('重试',connect));
 }
 async function connect(){
   if(busy)return;
@@ -289,7 +306,7 @@ async function connect(){
     await Promise.race([backend.connect(()=>refresh('history')),new Promise((_,reject)=>setTimeout(()=>reject(Error('连接超时')),12000))]);
     accept(await backend.call('history'));mode='online';
     selection=state.active?[state.active.id]:previous?[previous]:[];
-    $('details').textContent='真人匿名互答。未完成问题保留 72 小时，已完成回答可查看 30 天。清除浏览器数据将失去访问权限。';
+    $('details').textContent='未完成问题保留 72 小时，已完成回答可查看 30 天。清除浏览器数据将失去访问权限。';
     $('inviteGeneral').hidden=false;
     draft=null;draw();
     if(state.task)showTask(state.task);
@@ -297,22 +314,9 @@ async function connect(){
   }catch(e){retry(e.message)}
   finally{busy=false;schedule()}
 }
-function saveLocal(){
-  try{localStorage.setItem(soloKey,JSON.stringify(items.slice(0,100)))}catch{notify('无法保存本机记录')}
-}
-function solo(){
-  mode='solo';backend.disconnect();matching=false;state={};draft=null;selection=[];items=[];
-  try{
-    const saved=JSON.parse(localStorage.getItem(soloKey)||'[]');
-    if(Array.isArray(saved))items=saved.filter(t=>t&&typeof t.q==='string'&&typeof t.a==='string').slice(0,100);
-  }catch{}
-  $('online').textContent='单人体验 · 仅在本机自问自答';
-  $('details').textContent='单人体验，回答仅在本机保存。刷新页面可重新连接多人服务。';
-  $('inviteGeneral').hidden=true;draw();notify('已切换到单人体验');
-}
 function start(q){
   if(busy||dialog||!q.trim())return;
-  if(!['online','solo'].includes(mode)){notify('请先连接服务或选择单人体验');return}
+  if(mode!=='online'){notify('请先重新连接服务');return}
   if(state.active||state.task){
     selection=state.active?[state.active.id]:[];draw();
     if(state.task)showTask(state.task);else notify('请先完成上一次提问，或在历史中删除它。');
@@ -329,10 +333,7 @@ function start(q){
 $('composer').onsubmit=e=>{e.preventDefault();start($('question').value)};
 $('no').onclick=cancel;
 $('yes').onclick=()=>{
-  if(mode==='solo'){
-    state.task={...draft,ticket:draft.id,self:true,started:Date.now()};
-    showTask(state.task);
-  }else run('ask',{id:draft.id,text:draft.q,deep:draft.deep,search:draft.search});
+  run('ask',{id:draft.id,text:draft.q,deep:draft.deep,search:draft.search});
 };
 $('reply').oninput=()=>$('hint').textContent='';
 $('task').onsubmit=e=>{
@@ -340,10 +341,7 @@ $('task').onsubmit=e=>{
   if(busy||!state.task)return;
   const text=$('reply').value.trim(),t=state.task;
   if(!text){$('hint').textContent='请先写下你的答案';$('reply').focus();return}
-  if(mode==='solo'){
-    items.unshift({...t,a:text,secs:((Date.now()-t.started)/1000).toFixed(1)});
-    selection.push(t.id);saveLocal();state={};draft=null;$('question').value='';fit();draw();success(false);
-  }else run('submit',{ticket:t.ticket,text});
+  run('submit',{ticket:t.ticket,text});
 };
 $('show').onclick=()=>{closePanel();draw();$('main').scrollTop=$('main').scrollHeight};
 $('extend').onclick=()=>run('extend',{ticket:state.task.ticket});
@@ -364,8 +362,8 @@ $('share').onclick=()=>{
   if(mode==='online')shareLink(baseUrl);else notify('暂时没有可以分享的对话');
 };
 $('deep').addEventListener('click',()=>notify(on('deep')?'为答题者预留 180 秒':'为答题者预留 120 秒'));
-$('search').addEventListener('click',()=>notify(on('search')?'将提示真人查阅资料，不会自动联网':'已取消查阅资料提示'));
+$('search').addEventListener('click',()=>notify(on('search')?'将提示答题者查阅资料，不会自动联网':'已取消查阅资料提示'));
 window.addEventListener('online',()=>mode==='retry'?connect():refresh('history'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(nextRun);else refresh('history')});
 fit();
-if(location.protocol==='file:'||!window.DEEPTHINK)solo();else connect();
+connect();
