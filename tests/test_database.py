@@ -33,11 +33,11 @@ class PoolTests(unittest.TestCase):
     def test_solo_boundary(self):
         a=uid()
         initial=ask(a)
-        self.assertEqual(initial['wait'],8)
+        self.assertEqual(initial['wait'],10)
         self.assertIsNone(initial['task'])
-        sql("update deepthink.questions set created=now()-interval '7 seconds'")
+        sql("update deepthink.questions set created=now()-interval '9 seconds'")
         self.assertIsNone(call(a,'match')['task'])
-        sql("update deepthink.questions set created=now()-interval '8 seconds'")
+        sql("update deepthink.questions set created=now()-interval '10 seconds'")
         task=call(a,'match')['task']
         self.assertTrue(task['self'])
         self.assertIsNone(ask(uid())['task'])

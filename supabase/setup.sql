@@ -142,7 +142,7 @@ begin
          and not exists(select 1 from deepthink.reports r where r.uid=u and r.question=q.id)
        order by q.paid desc,q.created,q.id limit 1 for update skip locked;
        if job.id is null and mine.answer is null and mine.holder is null
-          and mine.created<=n-interval '8 seconds' and mine.invite is null then
+          and mine.created<=n-interval '10 seconds' and mine.invite is null then
          update deepthink.questions set solo=true where id=mine.id returning * into job;
        end if;
      end if;
@@ -215,7 +215,7 @@ begin
    'online',(select count(*) from deepthink.people where seen>n-interval '60 seconds'),
    'active',case when mine.id is not null then deepthink.view_question(mine) end,
    'linked',mine.invite is not null,'claimed',mine.holder is not null,
-   'wait',greatest(0,ceil(extract(epoch from mine.created+interval '8 seconds'-n))),
+   'wait',greatest(0,ceil(extract(epoch from mine.created+interval '10 seconds'-n))),
    'task',case when job.id is not null then jsonb_build_object('ticket',job.ticket,'q',job.body,
       'self',job.solo,'guest',job.pays_for is null,'deep',job.deep,'search',job.search,
       'remaining',ceil(extract(epoch from job.deadline-n)),'extended',job.extended) end);
